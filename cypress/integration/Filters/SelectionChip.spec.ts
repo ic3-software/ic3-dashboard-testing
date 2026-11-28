@@ -15,8 +15,8 @@ describe("Filters/selectionChip", () => {
 
         cy.selectButton(buttonsId, "North America");
 
-        cy.assertWidgetHeaderSelection(buttonsId, "North America selected");
-        cy.assertWidgetHeaderSelection(syncedId, "North America selected");
+        cy.assertWidgetHeaderSelection(buttonsId, "North America");
+        cy.assertWidgetHeaderSelection(syncedId, "North America");
 
     });
 

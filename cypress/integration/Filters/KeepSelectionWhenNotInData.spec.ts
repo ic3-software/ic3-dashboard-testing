@@ -26,12 +26,12 @@ describe("Filters/KeepSelectionWhenNotInData", () => {
 
         // Check Africa is kept in selection of the table
         cy.assertEventValue(eventId, "Africa");
-        cy.assertWidgetHeaderSelection(tableId, "Africa selected");
+        cy.assertWidgetHeaderSelection(tableId, "Africa");
 
         // Now ctrl click Asia, should keep Africa selected.
         cy.clickTableCell(tableId, 0, 0, true);  // Click Asia
         cy.assertEventValue(eventId, "Africa, Asia");
-        cy.assertWidgetHeaderSelection(tableId, "2 selected");
+        cy.assertWidgetHeaderSelection(tableId, "AfricaAsia");
 
     });
 
@@ -46,12 +46,12 @@ describe("Filters/KeepSelectionWhenNotInData", () => {
 
         // Check Africa is kept in selection of the table
         cy.assertEventValue(eventId2, "Africa");
-        cy.assertWidgetHeaderSelection(buttonsId, "Africa selected");
+        cy.assertWidgetHeaderSelection(buttonsId, "Africa");
 
         // Now ctrl click Asia, should keep Africa selected.
         cy.selectButton(buttonsId, "Asia", {ctrlKey: true});  // Click Asia
         cy.assertEventValue(eventId2, "Africa, Asia");
-        cy.assertWidgetHeaderSelection(buttonsId, "2 selected");
+        cy.assertWidgetHeaderSelection(buttonsId, "AfricaAsia");
 
     });
 
