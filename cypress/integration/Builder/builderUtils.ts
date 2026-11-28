@@ -203,7 +203,8 @@ function descriptionField() {
 export function builderInterceptAutosave() {
 
     // The saves of a page of the builder : the header of its edit session (one revision per page visit).
-    cy.intercept({method: "POST", headers: {"ic3-edit-session": /.+/}}).as("autosave");
+    // An explicit url : without it Cypress defaults to "*", which crashes its server ("* is not a valid URL").
+    cy.intercept({method: "POST", url: /.*/, headers: {"ic3-edit-session": /.+/}}).as("autosave");
 
 }
 
