@@ -62,7 +62,9 @@ describe("Gadgets/CreateGadgetFromScratch", () => {
         cy.get("div[data-cy=schemaName] input").click()
         cy.get("div[data-cy=schemaName] input").clear();
         cy.get("div[data-cy=schemaName] input").should('have.value', '');
-        cy.get("div[data-cy=schemaName] input").type("Sales (LiveDemo) (tomIII){downArrow}{enter}");
+        // The option once listed (a slow server : the schema names are loaded while typing ; {enter} before : no schema).
+        cy.get("div[data-cy=schemaName] input").type("Sales (LiveDemo) (tomIII)");
+        cy.contains("[role='option']", "Sales (LiveDemo) (tomIII)").click();
         cy.get("div[data-cy=schemaName] input").should('have.value', 'Sales (LiveDemo) (tomIII)');
         cy.get("div[data-cy='layoutConfigId-name'] input").click();
         cy.get("div[data-cy='layoutConfigId-name'] input").clear();
