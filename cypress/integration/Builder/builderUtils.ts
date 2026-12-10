@@ -52,6 +52,19 @@ export function builderUploadSchema(name: string) {
         expect(reply, "upload of the schema " + name + " : " + JSON.stringify(reply)).to.have.property("success", true);
     });
 
+    // The session of the Undo starts at the time of the browser, the revision of the upload is at the time of the
+    // server : with a server clock ahead of the browser, the upload would be in the session (it could be undone).
+    builderCsrf().then(headers => cy.request({
+        method: "POST",
+        url: builderQueryUrl("SchemaUndoInfo"),
+        headers,
+        body: {since: 0},
+    })).then(response => {
+        const reply = typeof response.body === "string" ? JSON.parse(response.body) : response.body;
+        const ahead = (reply?.payload?.undo?.time ?? 0) - Date.now();
+        ahead >= 0 && cy.wait(ahead + 50);
+    });
+
 }
 
 /**
@@ -124,33 +137,48 @@ export function builderAssertNotification(message: string, button?: string, clic
 }
 
 /**
- * Save a schema version : names the current state (top bar, next to Undo / Redo) ; or an older state (see
+ * An action of the More menu of the schema (top bar, after Undo / Redo and the status of the autosave).
+ *
+ * @param item e.g., builder-save-version : a menu item (not a button : disabled as a class).
+ */
+function builderSchemaMore(item: string) {
+
+    cy.get("[data-cy='builder-schema-more']").click();
+    cy.get(`[data-cy='${item}']`).should("not.have.class", "Mui-disabled").click();
+
+    // The menu is closed (not covering the dialog of its action).
+    cy.get(`[data-cy='${item}']`).should("not.exist");
+
+}
+
+/**
+ * Save a schema version : names the current state (More menu of the top bar) ; or an older state (see
  * builderNameVersion()).
  */
 export function builderSaveVersion(name: string) {
 
-    cy.get("[data-cy='builder-save-version']").should("be.enabled").click();
+    builderSchemaMore("builder-save-version");
 
     cy.get("[data-cy='builder-save-version-name'] input").clear().type(name);
     cy.get("[data-cy='builder-save-version-create']").click();
 
     builderAssertNotification("Schema version saved : " + name);
 
-    // The user moves on : the tooltip of the button (hovered, focused again once the dialog is closed) is closed.
+    // The user moves on : the tooltip of the More button (hovered, focused again once the dialog is closed) is closed.
     cy.document().then(doc => (doc.activeElement as HTMLElement | null)?.blur());
-    cy.get("[data-cy='builder-save-version']").parent().trigger("mouseout");
+    cy.get("[data-cy='builder-schema-more']").trigger("mouseout");
 
 }
 
 /**
- * The history of the schema (Open a schema version, top bar) : a grid, the newest first (columns : actions, name,
- * change, user, saved).
+ * The history of the schema (Open a schema version, More menu of the top bar) : a grid, the newest first (columns :
+ * actions, name, change, user, saved).
  */
 export function builderHistory() {
 
     cy.get("body").then($body => {
         // Opened once.
-        $body.find("[data-cy='builder-versions-list']").length === 0 && cy.get("[data-cy='builder-versions']").click();
+        $body.find("[data-cy='builder-versions-list']").length === 0 && builderSchemaMore("builder-versions");
     });
 
     return cy.get("[data-cy='builder-versions-list'] .MuiDataGrid-row");

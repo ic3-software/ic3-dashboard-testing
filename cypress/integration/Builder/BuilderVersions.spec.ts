@@ -13,8 +13,8 @@ import {
 } from "./builderUtils";
 
 /**
- * Save and Open of the schema builder (Server UI, top bar next to Undo / Redo) : Save a schema version names the current
- * state (kept forever), Open shows the history of the schema (a grid, the actions of a row as icons) : restore a
+ * Save and Open of the schema builder (Server UI, More menu of the top bar) : Save a schema version names the current
+ * state (kept forever), Versions shows the history of the schema (a grid, the actions of a row as icons) : restore a
  * version or a change (it can be undone), name an older state (its name cell), download a state. See builderUtils for
  * the prerequisites.
  */
