@@ -193,10 +193,24 @@ export function editorSelectOption(dataCy: string, value: string, tab?: string, 
 
     editorGoTo(tab, group);
 
-    cy.get(fieldSelector(dataCy) + " input")
-        .clear()
-        .type(value)
-    ;
+    const input = fieldSelector(dataCy) + " input";
+
+    // Try 3 times
+    const typeValue = (attempt: number) => {
+
+        cy.get(input).clear();
+        cy.get(input).should("have.value", "");
+        cy.get(input).type(value);
+
+        cy.get(input).invoke("val").then(typed => {
+            if (typed !== value && attempt < 3) {
+                typeValue(attempt + 1);
+            }
+        });
+    };
+    typeValue(1);
+
+    cy.get(input).should("have.value", value);
 
     cy.contains("li.MuiAutocomplete-option", new RegExp("^" + escapeRegExp(value) + "$")).click();
 }
