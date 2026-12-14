@@ -221,6 +221,23 @@ export function builderNameVersion(row: number | string, name: string) {
 
 }
 
+/**
+ * Download of the schema (top bar, More menu) : its current definition as a file.
+ *
+ * @return the HTTP response of the download
+ */
+export function builderDownloadSchema() {
+
+    // The path (builder/DownloadSchemaDefFile) or the uc parameter of the query.
+    cy.intercept("POST", /\/builder.*DownloadSchemaDefFile/).as("downloadSchema");
+
+    cy.get("[data-cy='builder-schema-more']").click();
+    cy.get("[data-cy='builder-download']").click();
+
+    return cy.wait("@downloadSchema").its("response");
+
+}
+
 function descriptionField() {
     return cy.contains("label", "Description").parent().find("input, textarea").first();
 }

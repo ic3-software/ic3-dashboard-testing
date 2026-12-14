@@ -3,6 +3,7 @@ import {
     builderAssertNotification,
     builderAssertNothingToUndo,
     builderAssertSchemaDescription,
+    builderDownloadSchema,
     builderEditSchemaDescription,
     builderHistory,
     builderHistoryAction,
@@ -124,6 +125,26 @@ describe("Builder : Save / Open", () => {
         builderHistoryAction(1, "download");
 
         cy.wait("@download").its("response.statusCode").should("eq", 200);
+
+    });
+
+    it("download the schema : non ASCII characters", () => {
+
+        // More bytes (UTF-8) than characters : the Content-Length was the number of characters ("too much content
+        // written" on the server, the file being truncated).
+        const description = "Ventes été : 100 €";
+
+        builderEditSchemaDescription(description);
+
+        builderDownloadSchema().should(response => {
+
+            const xml = String(response?.body);
+
+            expect(response?.statusCode).to.eq(200);
+            expect(xml, "the change").to.contain(description);
+            expect(xml.trimEnd().endsWith("</schemaFactory>"), "the whole file").to.eq(true);
+
+        });
 
     });
 
