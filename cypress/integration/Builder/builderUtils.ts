@@ -30,9 +30,11 @@ export function builderCsrf(): Cypress.Chainable<Record<string, string>> {
  * Uploads (overwrites) the test schema : same as the upload of the schema builder (the XML as is). Its revision is
  * before the session of the test : the start of the Undo.
  *
- * @param name e.g., "Cypress Undo" : a schema per spec.
+ * @param name    e.g., "Cypress Undo" : a schema per spec.
+ * @param fixture e.g., "Builder/builder_table.icc-schema" (its name : {{SCHEMA_NAME}}), defaulted to the schema of
+ *                the Undo specs (fixtures/Builder/builder_undo.icc-schema).
  */
-export function builderUploadSchema(name: string) {
+export function builderUploadSchema(name: string, fixture = SCHEMA_FIXTURE) {
 
     schemaName = name;
 
@@ -41,7 +43,7 @@ export function builderUploadSchema(name: string) {
     // A page of the Server UI : its CSRF token.
     cy.visit("/icCube/console/builder");
 
-    cy.fixture(SCHEMA_FIXTURE).then(xml => builderCsrf().then(headers => cy.request({
+    cy.fixture(fixture).then(xml => builderCsrf().then(headers => cy.request({
         method: "POST",
         url: "/icCube/ux-api/console/UploadFile?fileType=SCHEMA_DEF&qqfile=" + encodeURIComponent(fileName),
         headers: {...headers, "Content-Type": "application/octet-stream", "X-File-Name": encodeURIComponent(fileName)},
