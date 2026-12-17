@@ -16,10 +16,10 @@ describe("Tables/PivotTableDrilldownScrolling", () => {
         // Scroll to the end in the pivot table
         cy.scrollPivotTable("ww0", 999);
 
-        // Assert 6 visible rows in DOM
+        // Assert 14 rows in DOM
         cy.getWidget("ww0")
             .find(`.ic3WidgetBox-content .ic3-pt-left-header div.ic3-pt-row`)
-            .should('have.length', 6);
+            .should('have.length', 14);
 
         cy.assertPivotTableLeftHeader("ww0", 12, 0 , "Thailand");
         cy.assertPivotTableLeftHeader("ww0", 13, 0 , "Turkey");

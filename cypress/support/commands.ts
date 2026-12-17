@@ -2935,7 +2935,7 @@ Cypress.Commands.add("scrollPivotTable", (widgetId: string, distance: number) =>
     // using visual data-vr / data-vc (after a drilldown not the same anymore as data-r / data-c)
 
     cy.getWidget(widgetId)
-        .find(`.ic3WidgetBox-content .ic3-pt-body`)
+        .find(`.ic3WidgetBox-content .ic3-pt`)
         .realMouseWheel({deltaY: distance, scrollBehavior: false})
     ;
 

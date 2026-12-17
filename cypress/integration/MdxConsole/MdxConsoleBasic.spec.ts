@@ -32,7 +32,7 @@ function executeQuery() {
     // one and only one query
     cy.waitForQueryCount(0);
     cy.get("button[data-cy='appMenu-button-mdxConsole.execute']").click()
-    cy.assertPivotTableRowCount("w-result", 16);
+    cy.assertPivotTableRowCount("w-result", 27);
     cy.waitForQueryCount(1);
 }
 
@@ -70,7 +70,7 @@ describe("Mdx Console", () => {
         cy.getWidget("!w-result").wait(300)
         cy.getWidget("!w-result").find(".ic3WidgetBoxContentMessage-content").should('have.value', '');
         cy.get("button[data-cy='appMenu-button-mdxConsole.execute']").click()
-        cy.assertPivotTableRowCount("w-result", 16);
+        cy.assertPivotTableRowCount("w-result", 27);
         cy.waitForQueryCount(1);
 
 

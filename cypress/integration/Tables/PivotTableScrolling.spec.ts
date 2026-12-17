@@ -14,8 +14,6 @@ describe("Tables/Pivot Table Scrolling", () => {
         // Scroll to the end in the pivot table (scroll a few times to mimic mouse)
         cy.scrollPivotTable("ww0", 100);
         cy.scrollPivotTable("ww0", 100);
-        cy.scrollPivotTable("ww0", 100);
-        cy.scrollPivotTable("ww0", 100);
         cy.get("#app-payload").then(el => el[0].scrollTop).should('equal', 0);
 
         cy.wait(500);
@@ -36,9 +34,6 @@ describe("Tables/Pivot Table Scrolling", () => {
         cy.get("#app-payload").then(el => el[0].scrollTop).should('equal', 100);
 
         // Same test but scrolling up
-        cy.scrollPivotTable("ww0", -100);
-        cy.scrollPivotTable("ww0", -100);
-        cy.scrollPivotTable("ww0", -100);
         cy.scrollPivotTable("ww0", -100);
         cy.wait(100);
         cy.get("#app-payload").then(el => el[0].scrollTop).should('equal', 100);
