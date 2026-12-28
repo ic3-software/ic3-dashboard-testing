@@ -1,0 +1,285 @@
+// ---------------------------------------------------------------------------------------------------------------------
+// The dashboards created by the MCP tools (reporting_*) as seen by the user : the widgets are rendered and a selection
+// (filter, chart) is filtering the other widgets.
+//
+// They are created on the local icCube server, in a new folder each time, by icCubeReportingMF ic3-mcp-reporting
+// (`npm run scenarios`), on the schema Sales (LiveDemo).
+//
+// Not matched by the specPattern of the configs (*.spec.ts) : not run by IntelliJ, GitHub..., run it explicitly :
+//
+//      npx cypress run --headless --browser chrome --expose mcpFolder=<folder in shared:/mcp-tests> --config baseUrl=http://localhost:8282,specPattern=cypress/integration/MCP/McpDashboards.local.ts
+//
+// Either the reporting installed on the server (8282 : w/ the user of cypress.env.json) or the dev. servers (3000, 3100).
+// ---------------------------------------------------------------------------------------------------------------------
+
+export {};
+
+const FILTER = "ww1";           /* publishes continent */
+const KPI = "ww2";              /* filtered by continent */
+const COUNTRY_CHART = "ww5";    /* filtered by continent, publishes country */
+const CATEGORY_CHART = "ww6";   /* filtered by continent, publishes category */
+const TABLE = "ww8";            /* filtered by continent, country, category */
+
+const WIDGETS = ["ww0", FILTER, KPI, "ww3", "ww4", COUNTRY_CHART, CATEGORY_CHART, "ww7", TABLE];
+
+const DASHBOARDS = [
+    // The first country of the chart, w/ its cities. Filtered : no role='menuitem' (see selectSingleChartBarInGroup) w/ all the countries.
+    {name: "all types", continent: "Africa", cities: ["Alexandria", "Cairo"] /* Egypt */},
+    {name: "all types, query wizard", continent: undefined, cities: ["Lyon", "Marseille", "Paris"] /* Top 5 : France */},
+];
+
+/**
+ * The dashboard "the other types" : the table is filtered by all the other widgets.
+ */
+const COUNTRIES = "ww26";
+
+const OTHER_FILTERS = {dropdown: "ww2", largeDropdown: "ww3", tree: "ww5", checkbox: "ww6", slider: "ww7", switch: "ww8"};
+
+/** A listitem once there are many of them (amCharts). */
+const BAR = "g[role='menuitem'], g[role='listitem']";
+const POINT = "circle";
+
+/** Available for the widgets : see reporting_list_themes. */
+const A4 = {width: 719, height: 1048};
+
+function countries() {
+    return cy.getWidget(COUNTRIES).find(".MuiDataGrid-main");
+}
+
+function assertCountry(name: string) {
+    cy.assertTableRowCount(COUNTRIES, 1);
+    cy.assertTableValue(COUNTRIES, 0, 0, name);
+}
+
+/**
+ * Still w/ some rows : e.g., not a filter w/o any result.
+ */
+function assertFilteredBy(select: () => void) {
+
+    countries().invoke("text").then(all => {
+
+        select();
+
+        countries().should("not.have.text", all);
+        countries().invoke("attr", "aria-rowcount").then(Number).should("be.greaterThan", 1);
+        assertNoError();
+    });
+}
+
+function clickShape(widgetId: string, shape: string) {
+    cy.getWidget(widgetId).find(".ic3WidgetBox-content svg").find(shape).first().click({force: true});
+}
+
+function assertCities(count: number, ...first: string[]) {
+    cy.assertTableRowCount(TABLE, count);
+    first.forEach((city, row) => cy.assertTableValue(TABLE, row, 0, city));
+}
+
+function kpiValue() {
+    return cy.getWidget(KPI).find(".ic3KpiCard-valueText");
+}
+
+function tableContent() {
+    return cy.getWidget(TABLE).find(".MuiDataGrid-main");
+}
+
+function assertNoError() {
+    cy.get('[data-cy="render-error"]').should("not.exist");
+}
+
+describe("MCP/Dashboards", () => {
+
+    before(function () {
+
+        if (!Cypress.config().baseUrl?.startsWith("http://localhost:")) {
+            this.skip();
+        }
+
+        expect(Cypress.expose("mcpFolder"), "--expose mcpFolder=...").to.be.a("string");
+    });
+
+    DASHBOARDS.forEach(({name, continent, cities}) => describe(name, () => {
+
+        beforeEach(() => {
+            cy.login();
+            cy.openViewerTestReport(`shared:/mcp-tests/${Cypress.expose("mcpFolder")}/${name}`, true, false);
+            assertCities(41, "Alexandria");
+        });
+
+        it("all the widgets are rendered", () => {
+
+            WIDGETS.forEach(widgetId => cy.getWidget(widgetId));
+
+            assertNoError();
+            cy.get('[data-cy="render-info"]').should("not.exist") /* e.g., no data, waiting for an event */;
+        });
+
+        it("the filter : selected, then cleared", () => {
+
+            kpiValue().invoke("text").then(all => {
+
+                cy.selectButton(FILTER, "Europe");
+
+                assertCities(14, "Brussels", "Lyon");
+                kpiValue().should("not.have.text", all);
+
+                // Multiple selection.
+                cy.keyCtrl(() => {
+                    cy.selectButton(FILTER, "Africa");
+                });
+                assertCities(19, "Alexandria");
+
+                cy.clickUserMenuClearSelection(FILTER);
+
+                assertCities(41, "Alexandria");
+                kpiValue().should("have.text", all);
+                assertNoError();
+            });
+        });
+
+        it("a chart : the item clicked", () => {
+
+            if (continent) {
+                cy.selectButton(FILTER, continent);
+                assertCities(5, "Alexandria");
+            }
+
+            kpiValue().invoke("text").then(all => {
+
+                cy.selectSingleChartBarInGroup(COUNTRY_CHART, 0, 0);
+
+                assertCities(cities.length, ...cities);
+                kpiValue().should("have.text", all) /* not filtered by country */;
+                assertNoError();
+            });
+        });
+
+        it("another chart : combined with the filter", () => {
+
+            cy.selectButton(FILTER, "Europe");
+            assertCities(14, "Brussels", "Lyon");
+
+            tableContent().invoke("text").then(europe => {
+
+                cy.selectSingleChartBarInGroup(CATEGORY_CHART, 0, 0);
+
+                tableContent().should("not.have.text", europe);
+                cy.assertTableValue(TABLE, 0, 0, "Brussels");
+                assertNoError();
+            });
+        });
+
+    }));
+
+    describe("the other types", () => {
+
+        beforeEach(() => {
+            cy.login();
+            cy.openViewerTestReport(`shared:/mcp-tests/${Cypress.expose("mcpFolder")}/the other types`, true, false);
+            cy.getWidget(COUNTRIES);
+        });
+
+        it("all the widgets are rendered", () => {
+
+            for (let ww = 0; ww <= 26; ww++) {
+                cy.getWidget(`ww${ww}`);
+            }
+
+            assertNoError();
+            cy.get('[data-cy="render-info"]').should("not.exist");
+        });
+
+        it("the filters on the countries", () => {
+
+            cy.selectDropdownFromInput(OTHER_FILTERS.dropdown, "France");
+            assertCountry("France");
+            cy.clickUserMenuClearSelection(OTHER_FILTERS.dropdown);
+
+            // The items are searched by the server.
+            cy.selectDropdownFromInputLazy(OTHER_FILTERS.largeDropdown, "Egypt");
+            assertCountry("Egypt");
+            cy.clickUserMenuClearSelection(OTHER_FILTERS.largeDropdown);
+
+            assertFilteredBy(() => cy.selectTree(OTHER_FILTERS.tree, "control-icons", "Europe"));
+            cy.assertTableValue(COUNTRIES, 0, 0, "Belgium");
+
+            assertNoError();
+        });
+
+        it("the checkboxes", () => {
+            assertFilteredBy(() => cy.getWidget(OTHER_FILTERS.checkbox).find(".ic3WidgetBox-content label[data-name]").first().click());
+        });
+
+        it("the slider", () => {
+            assertFilteredBy(() => cy.getWidget(OTHER_FILTERS.slider).find(".MuiSlider-markLabel").eq(1).click());
+        });
+
+        it("the switch : on, then off", () => {
+
+            countries().invoke("text").then(all => {
+
+                assertFilteredBy(() => cy.clickSwitch(OTHER_FILTERS.switch));
+                cy.assertTableValue(COUNTRIES, 0, 0, "Belgium");
+
+                cy.clickSwitch(OTHER_FILTERS.switch);
+                countries().should("have.text", all);
+            });
+        });
+
+        // The item clicked is a country.
+        Object.entries({combo: ["ww13", BAR], treemap: ["ww15", BAR], scatter: ["ww16", POINT], bubble: ["ww17", POINT], gantt: ["ww18", BAR], divergentBar: ["ww19", BAR]})
+            .forEach(([type, [widgetId, shape]]) => it(`${type} : the country clicked`, () => {
+                assertFilteredBy(() => clickShape(widgetId, shape));
+                cy.assertTableRowCount(COUNTRIES, 1);
+            }));
+
+        // A year or a category : the amounts of the countries.
+        Object.entries({area: ["ww9", POINT], stackedArea: ["ww10", POINT], stackedBar: ["ww11", BAR], stackedColumn: ["ww12", BAR], donut: ["ww14", BAR], range: ["ww20", POINT]})
+            .forEach(([type, [widgetId, shape]]) => it(`${type} : the item clicked`, () => {
+                assertFilteredBy(() => clickShape(widgetId, shape));
+            }));
+    });
+
+    it("dashboard to print (A4)", () => {
+
+        const path = `shared:/mcp-tests/${Cypress.expose("mcpFolder")}/dashboard to print (A4)`;
+
+        const assertPages = () => {
+
+            cy.assertPageCount(2);
+
+            // As asked by the scenario : the width (and the height for the table) of the page.
+            cy.assertWidgetDetailsEx(0, "ww0", 0, 0, A4.width, 100);
+            cy.assertWidgetDetailsEx(0, "ww1", 0, 110, A4.width, 400);
+            cy.assertWidgetDetailsEx(1, "ww2", 0, 0, A4.width, A4.height);
+
+            assertNoError();
+        };
+
+        cy.login();
+
+        cy.openViewerTestReport(path, true, false);
+        assertPages();
+
+        cy.openPrintInBrowserTestReport(path);
+        assertPages();
+    });
+
+    it("options", () => {
+
+        cy.login();
+        cy.openViewerTestReport(`shared:/mcp-tests/${Cypress.expose("mcpFolder")}/options`, true, false);
+
+        // The chart : the title of its axis and, on the left of it, the legend.
+        cy.getWidget("ww0").find("[role='switch']").first().then(legend => {
+            cy.getWidget("ww0").contains("Sales in USD").should(title => {
+                expect(legend[0].getBoundingClientRect().right).to.be.lessThan(title[0].getBoundingClientRect().left);
+            });
+        });
+
+        // The table : its pages.
+        cy.getWidget("ww1").find(".MuiTablePagination-displayedRows").should("contain.text", "25").and("contain.text", "41");
+
+        assertNoError();
+    });
+});
