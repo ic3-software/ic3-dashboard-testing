@@ -240,6 +240,44 @@ describe("MCP/Dashboards", () => {
             }));
     });
 
+    /**
+     * The types not in the dashboards above. Some of them need what the tools cannot set (the widgets being repeated,
+     * the dashboard being embedded, the level of the filter) : there, to be completed in the Dashboard Editor.
+     */
+    describe("the remaining types", () => {
+
+        const RENDERED = {geoMap: "ww1", googleMarker: "ww2", googleHeatMap: "ww3", datePicker: "ww5", input: "ww6", image: "ww7", printButton: "ww9", filterPanel: "ww10", chatbot: "ww12"};
+        const TO_COMPLETE = {repetition: "ww4", embeddedReport: "ww8", singlePanelFilter: "ww11"};
+
+        beforeEach(() => {
+            cy.login();
+            cy.openViewerTestReport(`shared:/mcp-tests/${Cypress.expose("mcpFolder")}/the remaining types`, true, false);
+            cy.getWidget("ww0");
+        });
+
+        it("all the widgets are there", () => {
+
+            Object.values(RENDERED).forEach(widgetId => cy.getWidget(widgetId));
+            Object.values(TO_COMPLETE).forEach(widgetId => cy.get(`[data-cy="widget-box-${widgetId}"]`).should("exist"));
+
+            assertNoError();
+        });
+
+        it("their options", () => {
+
+            cy.getWidget(RENDERED.datePicker).contains("Since");
+            cy.getWidget(RENDERED.input).contains("Your name");
+            cy.getWidget(RENDERED.input).find("input").should("have.attr", "placeholder", "e.g., Ada");
+            cy.getWidget(RENDERED.image).find("img").should("have.attr", "src").and("match", /^data:image\/gif/);
+            cy.getWidget(RENDERED.printButton).contains("Print it", {matchCase: false});
+        });
+
+        it("the map : the countries", () => {
+
+            cy.getWidget(RENDERED.geoMap).find(".ic3WidgetBox-content svg path").its("length").should("be.greaterThan", 100);
+        });
+    });
+
     it("dashboard to print (A4)", () => {
 
         const path = `shared:/mcp-tests/${Cypress.expose("mcpFolder")}/dashboard to print (A4)`;
