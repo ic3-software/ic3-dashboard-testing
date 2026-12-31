@@ -87,6 +87,25 @@ function assertNoError() {
     cy.get('[data-cy="render-error"]').should("not.exist");
 }
 
+const ALL_YEARS = ["2018:522150", "2019:1286700", "2020:5448500", "2021:1303900", "2022:453600"];
+
+/**
+ * A table w/ the amount by year : e.g., 2019:851900.
+ */
+function assertYears(table: string, expected: string[]) {
+    cy.assertTableRowCount(table, expected.length);
+    cy.getWidget(table).find(".MuiDataGrid-row").should($rows => {
+        const actual = $rows.toArray().map(row => Array.from(row.querySelectorAll(".MuiDataGrid-cell[data-field]")).map(cell => (cell.textContent ?? "").replace(/[^0-9]/g, "")).filter(Boolean).join(":"));
+        expect(actual).to.deep.equal(expected);
+    });
+    assertNoError();
+}
+
+function openDashboard(name: string) {
+    cy.login();
+    cy.openViewerTestReport(`shared:/mcp-tests/${Cypress.expose("mcpFolder")}/${name}`, true, false);
+}
+
 describe("MCP/Dashboards", () => {
 
     before(function () {
@@ -98,11 +117,147 @@ describe("MCP/Dashboards", () => {
         expect(Cypress.expose("mcpFolder"), "--expose mcpFolder=...").to.be.a("string");
     });
 
+    describe("date filters", () => {
+
+        /** Each one w/ its table : the amount by year. */
+        const PICKERS = {range: ["ww0", "ww1"], day: ["ww2", "ww3"], rangeOfQuery: ["ww4", "ww5"], lastMonth: ["ww6", "ww7"], year: ["ww8", "ww9"], initialDay: ["ww10", "ww11"], shortcut: ["ww12", "ww13"]};
+
+        const RANGE = ["2019:851900", "2020:517750"] /* 1 Jul 2019 - 31 Mar 2020 */;
+
+        beforeEach(() => {
+            openDashboard("date filters");
+        });
+
+        it("the initial range of the options", () => {
+            assertYears(PICKERS.range[1], RANGE);
+            cy.assertDatePickerRangeFrom(PICKERS.range[0], "01 Jul 2019");
+            cy.assertDatePickerRangeTo(PICKERS.range[0], "31 Mar 2020");
+        });
+
+        it("the initial range of the query", () => {
+            assertYears(PICKERS.rangeOfQuery[1], RANGE);
+        });
+
+        it("the initial range relative to the last date", () => {
+            assertYears(PICKERS.lastMonth[1], ["2022:7850"]);
+        });
+
+        it("the initial year", () => {
+            assertYears(PICKERS.year[1], ["2019:1286700"]);
+        });
+
+        it("the initial day", () => {
+            assertYears(PICKERS.initialDay[1], ["2018:8000"]);
+        });
+
+        it("the initial shortcut : the month before the last date", () => {
+            assertYears(PICKERS.shortcut[1], ["2022:17600"]);
+            cy.assertDatePickerRangeFrom(PICKERS.shortcut[0], "01 Aug 2022");
+            cy.assertDatePickerRangeTo(PICKERS.shortcut[0], "31 Aug 2022");
+        });
+
+        it("another shortcut : the year before the one of the last date", () => {
+            assertYears(PICKERS.shortcut[1], ["2022:17600"]);
+
+            cy.datePickerChooseShortcut(PICKERS.shortcut[0], "Last year");
+            assertYears(PICKERS.shortcut[1], ["2021:1303900"]);
+        });
+
+        it("w/o an initial date : not filtered until a day is selected, then cleared", () => {
+            assertYears(PICKERS.day[1], ALL_YEARS);
+
+            cy.selectDatePickerFromInput(PICKERS.day[0], "02 Jan 2018");
+            assertYears(PICKERS.day[1], ["2018:8000"]);
+
+            cy.clickUserMenuClearSelection(PICKERS.day[0]);
+            assertYears(PICKERS.day[1], ALL_YEARS);
+        });
+
+        it("another range, then cleared", () => {
+            assertYears(PICKERS.range[1], RANGE);
+
+            cy.selectDatePickerRangeFromFromInput(PICKERS.range[0], "01 Jan 2020");
+            cy.selectDatePickerRangeToFromInput(PICKERS.range[0], "31 Dec 2020");
+            assertYears(PICKERS.range[1], ["2020:5448500"]);
+
+            cy.clickUserMenuClearSelection(PICKERS.range[0]);
+            assertYears(PICKERS.range[1], ALL_YEARS);
+        });
+    });
+
+    describe("filter panels", () => {
+
+        const ALL_COUNTRIES = 31;
+
+        it("the table filtered by its event only", () => {
+
+            openDashboard("filter panel");
+            cy.assertTableRowCount("ww1", ALL_COUNTRIES);
+
+            cy.panelFilterAdd("ww0", "Country");
+            cy.panelFilterSelectOperatorFromInput("ww0", 0, "starts with");
+            cy.panelFilterSetTextFieldValue("ww0", 0, "Fra");
+
+            cy.assertTableRowCount("ww1", 1);
+            cy.assertTableValue("ww1", 0, 0, "France");
+            cy.assertTableRowCount("ww2", ALL_COUNTRIES);
+            assertNoError();
+        });
+
+        it("a global one : its initial filters (members, dates, without value), then removed", () => {
+
+            openDashboard("global filter panel");
+
+            cy.assertFilterPanelItems("ww0", ["Country", "Day", "Category"]);
+            cy.assertTableRowCount("ww1", 1);
+            cy.assertTableValue("ww1", 0, 0, "France");
+            assertYears("ww2", ["2019:92250", "2020:137700"]);
+
+            cy.panelFilterRemove("ww0", 1);
+            assertYears("ww2", ["2018:123300", "2019:92250", "2020:2860200", "2021:410850", "2022:17550"]);
+
+            cy.panelFilterRemove("ww0", 0);
+            cy.assertTableRowCount("ww1", ALL_COUNTRIES);
+            assertYears("ww2", ALL_YEARS);
+        });
+
+        it("only the operators and the fields allowed", () => {
+
+            openDashboard("filter panel operators");
+            cy.assertTableRowCount("ww1", ALL_COUNTRIES);
+
+            cy.getWidget("ww0").find("[data-cy='addFilter']").click();
+            cy.get("li.MuiAutocomplete-option").should("have.length", 1).first().click();
+
+            cy.getWidget("ww0").find("[data-cy='operatorSelectorAutocomplete'] input").click();
+            cy.get("li.MuiAutocomplete-option").should($options => {
+                expect($options.toArray().map(option => option.textContent)).to.deep.equal(["Is Any Of", "Is None Of"]);
+            });
+        });
+
+        it("a single one : its initial filter, cleared, then another country", () => {
+
+            openDashboard("single panel filter");
+
+            cy.assertTableRowCount("ww1", 1);
+            cy.assertTableValue("ww1", 0, 0, "France");
+            cy.assertTableRowCount("ww2", ALL_COUNTRIES);
+
+            cy.getWidget("ww0").find("[data-cy='clear-filter']").click();
+            cy.assertTableRowCount("ww1", ALL_COUNTRIES);
+
+            cy.singlePanelFilterSetSelection("ww0", ["Egypt"]);
+            cy.assertTableRowCount("ww1", 1);
+            cy.assertTableValue("ww1", 0, 0, "Egypt");
+            cy.assertTableRowCount("ww2", ALL_COUNTRIES);
+            assertNoError();
+        });
+    });
+
     DASHBOARDS.forEach(({name, continent, cities}) => describe(name, () => {
 
         beforeEach(() => {
-            cy.login();
-            cy.openViewerTestReport(`shared:/mcp-tests/${Cypress.expose("mcpFolder")}/${name}`, true, false);
+            openDashboard(name);
             assertCities(41, "Alexandria");
         });
 
@@ -174,8 +329,7 @@ describe("MCP/Dashboards", () => {
     describe("the other types", () => {
 
         beforeEach(() => {
-            cy.login();
-            cy.openViewerTestReport(`shared:/mcp-tests/${Cypress.expose("mcpFolder")}/the other types`, true, false);
+            openDashboard("the other types");
             cy.getWidget(COUNTRIES);
         });
 
@@ -242,16 +396,15 @@ describe("MCP/Dashboards", () => {
 
     /**
      * The types not in the dashboards above. Some of them need what the tools cannot set (the widgets being repeated,
-     * the dashboard being embedded, the level of the filter) : there, to be completed in the Dashboard Editor.
+     * the dashboard being embedded) : there, to be completed in the Dashboard Editor.
      */
     describe("the remaining types", () => {
 
-        const RENDERED = {geoMap: "ww1", googleMarker: "ww2", googleHeatMap: "ww3", datePicker: "ww5", input: "ww6", image: "ww7", printButton: "ww9", filterPanel: "ww10", chatbot: "ww12"};
-        const TO_COMPLETE = {repetition: "ww4", embeddedReport: "ww8", singlePanelFilter: "ww11"};
+        const RENDERED = {geoMap: "ww1", googleMarker: "ww2", googleHeatMap: "ww3", datePicker: "ww5", input: "ww6", image: "ww7", printButton: "ww9", filterPanel: "ww10", singlePanelFilter: "ww11", chatbot: "ww12"};
+        const TO_COMPLETE = {repetition: "ww4", embeddedReport: "ww8"};
 
         beforeEach(() => {
-            cy.login();
-            cy.openViewerTestReport(`shared:/mcp-tests/${Cypress.expose("mcpFolder")}/the remaining types`, true, false);
+            openDashboard("the remaining types");
             cy.getWidget("ww0");
         });
 
@@ -305,8 +458,7 @@ describe("MCP/Dashboards", () => {
 
     it("options", () => {
 
-        cy.login();
-        cy.openViewerTestReport(`shared:/mcp-tests/${Cypress.expose("mcpFolder")}/options`, true, false);
+        openDashboard("options");
 
         // The chart : the title of its axis and, on the left of it, the legend.
         cy.getWidget("ww0").find("[role='switch']").first().then(legend => {
