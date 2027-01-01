@@ -1,0 +1,29 @@
+# The MCP dashboards only : manually triggered, for a quick check #
+
+name: Cypress MCP dashboards
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    steps:
+
+      - uses: actions/checkout@v7
+
+      # No cleanup of the leftovers here : it would delete the dashboards of a nightly run in progress.
+      - name: Cypress on Chrome
+        uses: cypress-io/github-action@v7
+        with:
+          config-file: cypress.config-github.ts
+          config: baseUrl=${{ secrets.CYPRESS_BASE_URL }},specPattern=cypress/integration/MCP/*.spec.ts
+          browser: chrome
+          quiet: true
+        env:
+          # ic3 related environment variables
+          CYPRESS_ic3_user: ${{ secrets.IC3_USER }}
+          CYPRESS_ic3_password: ${{ secrets.IC3_PASSWORD }}
+          CYPRESS_ic3_mcp_key: ${{ secrets.IC3_MCP_KEY }}
+          CYPRESS_GITHUB_ACTIONS: true
+          CYPRESS_NO_PASSING: true

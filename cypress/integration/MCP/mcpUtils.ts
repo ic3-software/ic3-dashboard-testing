@@ -21,7 +21,10 @@ function mcpCall(tool: string, args: object, ignoreError = false): Cypress.Chain
 
         expect(Boolean(ic3_mcp_key), "ic3_mcp_key : the MCP API key").to.equal(true);
 
-        return cy.task<string>("mcpCall", {url: `${Cypress.config().baseUrl}/icCube/mcp`, apiKey: ic3_mcp_key, tool, args, ignoreError}, {log: false});
+        // The baseUrl possibly ends with a / : the server refuses a path starting with //.
+        const url = new URL("/icCube/mcp", Cypress.config().baseUrl ?? undefined).href;
+
+        return cy.task<string>("mcpCall", {url, apiKey: ic3_mcp_key, tool, args, ignoreError}, {log: false});
     });
 }
 
