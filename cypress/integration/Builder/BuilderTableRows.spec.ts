@@ -14,6 +14,7 @@ import {
     builderTableAssertSelected,
     builderTableAssertStatus,
     builderTableBlur,
+    builderTableHandle,
     builderTableInput,
     builderTableMoveRow,
     builderTableOpen,
@@ -91,22 +92,22 @@ function dropRowOnItself(name: string, neighbour: string) {
 
         const dataTransfer = new win.DataTransfer();
 
-        rowNamed(name).find(".UxModelsRowEditor-handleCell").trigger("dragstart", {dataTransfer});
+        builderTableHandle(rowNamed(name)).trigger("dragstart", {dataTransfer});
 
         // The drag has started : the page has set the dragged row as the data of the drag.
         cy.wrap(dataTransfer, {log: false}).should(transfer => expect(Array.from(transfer.types), "the data of the drag").not.to.be.empty);
 
-        rowNamed(neighbour).trigger("dragenter", {dataTransfer});
-        rowNamed(neighbour).trigger("dragover", {dataTransfer, position: "top"});
-        rowNamed(neighbour).trigger("dragover", {dataTransfer, position: "bottom"});
+        builderTableHandle(rowNamed(neighbour)).trigger("dragenter", {dataTransfer});
+        builderTableHandle(rowNamed(neighbour)).trigger("dragover", {dataTransfer, position: "top"});
+        builderTableHandle(rowNamed(neighbour)).trigger("dragover", {dataTransfer, position: "bottom"});
 
-        rowNamed(name).trigger("dragenter", {dataTransfer});
-        rowNamed(name).trigger("dragover", {dataTransfer, position: "top"});
-        rowNamed(name).trigger("dragover", {dataTransfer, position: "center"});
+        builderTableHandle(rowNamed(name)).trigger("dragenter", {dataTransfer});
+        builderTableHandle(rowNamed(name)).trigger("dragover", {dataTransfer, position: "top"});
+        builderTableHandle(rowNamed(name)).trigger("dragover", {dataTransfer, position: "center"});
 
-        rowNamed(name).trigger("drop", {dataTransfer, position: "center"});
+        builderTableHandle(rowNamed(name)).trigger("drop", {dataTransfer, position: "center"});
 
-        rowNamed(name).find(".UxModelsRowEditor-handleCell").trigger("dragend", {dataTransfer});
+        builderTableHandle(rowNamed(name)).trigger("dragend", {dataTransfer});
 
     });
 

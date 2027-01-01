@@ -301,6 +301,16 @@ export function builderTableRow(row: number) {
 }
 
 /**
+ * The drag handle of a row (its first cell) : where the events of a drag and drop are dispatched. Not on the row itself :
+ * wider than the page (the table scrolls horizontally), its center is hidden.
+ */
+export function builderTableHandle(row: Cypress.Chainable<JQuery<HTMLElement>>) {
+
+    return row.find(".UxModelsRowEditor-handleCell");
+
+}
+
+/**
  * A cell (td) : its row (0 the first) and its column, found by the caption of its header (not by position).
  */
 export function builderTableCell(row: number, column: BuilderTableColumn) {
@@ -488,18 +498,18 @@ export function builderTableMoveRow(from: number, to: number) {
         const dataTransfer = new win.DataTransfer();
         const step = from < to ? 1 : -1;
 
-        builderTableRow(from).find(".UxModelsRowEditor-handleCell").trigger("dragstart", {dataTransfer});
+        builderTableHandle(builderTableRow(from)).trigger("dragstart", {dataTransfer});
 
         // Over the rows between, up to the target.
         for (let row = from + step; row !== to + step; row += step) {
-            builderTableRow(row).trigger("dragenter", {dataTransfer});
-            builderTableRow(row).trigger("dragover", {dataTransfer, position: step > 0 ? "bottom" : "top"});
+            builderTableHandle(builderTableRow(row)).trigger("dragenter", {dataTransfer});
+            builderTableHandle(builderTableRow(row)).trigger("dragover", {dataTransfer, position: step > 0 ? "bottom" : "top"});
         }
 
-        builderTableRow(to).trigger("drop", {dataTransfer, position: step > 0 ? "bottom" : "top"});
+        builderTableHandle(builderTableRow(to)).trigger("drop", {dataTransfer, position: step > 0 ? "bottom" : "top"});
 
         // The dragged element may have been rendered again : the handle at its new place.
-        builderTableRow(to).find(".UxModelsRowEditor-handleCell").trigger("dragend", {dataTransfer});
+        builderTableHandle(builderTableRow(to)).trigger("dragend", {dataTransfer});
 
     });
 
