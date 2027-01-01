@@ -19,7 +19,7 @@ jobs:
         run: npm install
 
       # Deletes the leftovers (e.g., AI conversations of interrupted runs) before the tests.
-      - name: Cypress cleanup (AI conversations)
+      - name: Cypress cleanup (AI conversations, MCP dashboards)
         # A failed cleanup must not prevent the tests from running.
         continue-on-error: true
         uses: cypress-io/github-action@v7
@@ -50,5 +50,6 @@ jobs:
           # ic3 related environment variables
           CYPRESS_ic3_user: ${{ secrets.IC3_USER }}
           CYPRESS_ic3_password: ${{ secrets.IC3_PASSWORD }}
+          CYPRESS_ic3_mcp_key: ${{ secrets.IC3_MCP_KEY }}
           CYPRESS_GITHUB_ACTIONS: true
           CYPRESS_NO_PASSING: true

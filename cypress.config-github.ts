@@ -1,4 +1,5 @@
 import {defineConfig} from "cypress";
+import {mcpCall} from "./cypress/scripts/mcpCall";
 import {readPdf} from "./cypress/scripts/readPdf";
 
 const cypressSplit = require('cypress-split')
@@ -33,7 +34,7 @@ export default defineConfig({
         video: false,
 
         setupNodeEvents(on, config) {
-            on('task', {readPdf})
+            on('task', {mcpCall, readPdf})
             cypressSplit(on, config)
             return config   // important!
         },

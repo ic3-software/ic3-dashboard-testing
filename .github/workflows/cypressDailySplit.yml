@@ -52,7 +52,7 @@ jobs:
       - name: Install dependencies
         run: npm install
 
-      - name: "Cypress cleanup (AI conversations)"
+      - name: "Cypress cleanup (AI conversations, MCP dashboards)"
         uses: cypress-io/github-action@v7
         with:
           install: false
@@ -117,6 +117,7 @@ jobs:
           # ic3 related environment variables
           CYPRESS_ic3_user: ${{ secrets.IC3_USER }}
           CYPRESS_ic3_password: ${{ secrets.IC3_PASSWORD }}
+          CYPRESS_ic3_mcp_key: ${{ secrets.IC3_MCP_KEY }}
           CYPRESS_GITHUB_ACTIONS: true
           CYPRESS_NO_PASSING: true
 

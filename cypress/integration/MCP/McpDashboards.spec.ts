@@ -2,17 +2,14 @@
 // The dashboards created by the MCP tools (reporting_*) as seen by the user : the widgets are rendered and a selection
 // (filter, chart) is filtering the other widgets.
 //
-// They are created on the local icCube server, in a new folder each time, by icCubeReportingMF ic3-mcp-reporting
-// (`npm run scenarios`), on the schema Sales (LiveDemo).
+// They are created before the tests (see mcpDashboards) on the schema Sales (LiveDemo), and deleted afterwards. The tools
+// themselves (e.g., their errors) are tested by icCubeServer.
 //
-// Not matched by the specPattern of the configs (*.spec.ts) : not run by IntelliJ, GitHub..., run it explicitly :
-//
-//      npx cypress run --headless --browser chrome --expose mcpFolder=<folder in shared:/mcp-tests> --config baseUrl=http://localhost:8282,specPattern=cypress/integration/MCP/McpDashboards.local.ts
-//
-// Either the reporting installed on the server (8282 : w/ the user of cypress.env.json) or the dev. servers (3000, 3100).
+// Prerequisites : see mcpUtils.
 // ---------------------------------------------------------------------------------------------------------------------
 
-export {};
+import {A4, MCP_DASHBOARDS} from "./mcpDashboards";
+import {mcpCreateDashboards, mcpDeleteDashboards, mcpPath} from "./mcpUtils";
 
 const FILTER = "ww1";           /* publishes continent */
 const KPI = "ww2";              /* filtered by continent */
@@ -38,9 +35,6 @@ const OTHER_FILTERS = {dropdown: "ww2", largeDropdown: "ww3", tree: "ww5", check
 /** A listitem once there are many of them (amCharts). */
 const BAR = "g[role='menuitem'], g[role='listitem']";
 const POINT = "circle";
-
-/** Available for the widgets : see reporting_list_themes. */
-const A4 = {width: 719, height: 1048};
 
 function countries() {
     return cy.getWidget(COUNTRIES).find(".MuiDataGrid-main");
@@ -103,19 +97,14 @@ function assertYears(table: string, expected: string[]) {
 
 function openDashboard(name: string) {
     cy.login();
-    cy.openViewerTestReport(`shared:/mcp-tests/${Cypress.expose("mcpFolder")}/${name}`, true, false);
+    cy.openViewerTestReport(mcpPath(name), true, false);
 }
 
 describe("MCP/Dashboards", () => {
 
-    before(function () {
+    before(() => mcpCreateDashboards(MCP_DASHBOARDS));
 
-        if (!Cypress.config().baseUrl?.startsWith("http://localhost:")) {
-            this.skip();
-        }
-
-        expect(Cypress.expose("mcpFolder"), "--expose mcpFolder=...").to.be.a("string");
-    });
+    after(() => mcpDeleteDashboards());
 
     describe("date filters", () => {
 
@@ -400,8 +389,9 @@ describe("MCP/Dashboards", () => {
      */
     describe("the remaining types", () => {
 
-        const RENDERED = {geoMap: "ww1", googleMarker: "ww2", googleHeatMap: "ww3", datePicker: "ww5", input: "ww6", image: "ww7", printButton: "ww9", filterPanel: "ww10", singlePanelFilter: "ww11", chatbot: "ww12"};
-        const TO_COMPLETE = {repetition: "ww4", embeddedReport: "ww8"};
+        const RENDERED = {geoMap: "ww1", datePicker: "ww5", input: "ww6", image: "ww7", printButton: "ww9", filterPanel: "ww10", singlePanelFilter: "ww11", chatbot: "ww12"};
+        /** Google : no key in the nightly runs (see GoogleMap.spec.ts, excluded). */
+        const NOT_RENDERED = {googleMarker: "ww2", googleHeatMap: "ww3", repetition: "ww4", embeddedReport: "ww8"};
 
         beforeEach(() => {
             openDashboard("the remaining types");
@@ -411,7 +401,7 @@ describe("MCP/Dashboards", () => {
         it("all the widgets are there", () => {
 
             Object.values(RENDERED).forEach(widgetId => cy.getWidget(widgetId));
-            Object.values(TO_COMPLETE).forEach(widgetId => cy.get(`[data-cy="widget-box-${widgetId}"]`).should("exist"));
+            Object.values(NOT_RENDERED).forEach(widgetId => cy.get(`[data-cy="widget-box-${widgetId}"]`).should("exist"));
 
             assertNoError();
         });
@@ -433,7 +423,7 @@ describe("MCP/Dashboards", () => {
 
     it("dashboard to print (A4)", () => {
 
-        const path = `shared:/mcp-tests/${Cypress.expose("mcpFolder")}/dashboard to print (A4)`;
+        const path = mcpPath("dashboard to print (A4)");
 
         const assertPages = () => {
 

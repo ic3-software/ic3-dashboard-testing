@@ -1461,6 +1461,13 @@ function fixURL(path: string): string {
     return path;
 }
 
+/**
+ * In the shared folders or in the drive of the user; relative to shared:/Tests otherwise.
+ */
+function isWholePath(path: string): boolean {
+    return path.startsWith("shared:") || path.startsWith("myDrive:");
+}
+
 function createViewingURL(path: string | IOpenReport, userLocale?: string): Partial<VisitOptions> & { url: string } {
 
     if (typeof path === "string") {
@@ -1469,7 +1476,7 @@ function createViewingURL(path: string | IOpenReport, userLocale?: string): Part
             url: Cypress.config().baseUrl === "http://localhost:3000" ? "/viewer" : "/icCube/report/viewer",
 
             qs: {
-                ic3report: path.startsWith("shared:") ? fixURL(path) : "shared:/Tests/" + fixURL(path),
+                ic3report: isWholePath(path) ? fixURL(path) : "shared:/Tests/" + fixURL(path),
 
                 ["ic3cypress.withMyPluginJS"]: path.startsWith("Demo/PluginJS") ? "1" : "0",
                 ["ic3cypress.withMyPluginReact"]: path.startsWith("Demo/PluginReact") ? "1" : "0",
@@ -1486,7 +1493,7 @@ function createViewingURL(path: string | IOpenReport, userLocale?: string): Part
         url: Cypress.config().baseUrl === "http://localhost:3000" ? "/viewer" : "/icCube/report/viewer",
 
         qs: {
-            ic3report: path.path.startsWith("shared:") ? fixURL(path.path) : "shared:/Tests/" + fixURL(path.path),
+            ic3report: isWholePath(path.path) ? fixURL(path.path) : "shared:/Tests/" + fixURL(path.path),
             ic3params: path.params,
 
             ["ic3cypress.withMyPluginJS"]: path.path.startsWith("Demo/PluginJS") ? "1" : "0",
@@ -1725,7 +1732,7 @@ Cypress.Commands.add('openPrintInBrowserTestReport', (path: string, waitForQuery
 
     cy.viewport(794 + 50, 1123 + 50) /* A4: not relevant but better when looking at the Cypress runner */;
 
-    if (path.startsWith("shared:")) {
+    if (isWholePath(path)) {
 
         // e.g., Printing.spec.ts is using the whole path (embedded, livedemo, ...).
 

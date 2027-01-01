@@ -31,6 +31,7 @@ jobs:
           # ic3 related environment variables
           CYPRESS_ic3_user: ${{ secrets.IC3_USER }}
           CYPRESS_ic3_password: ${{ secrets.IC3_PASSWORD }}
+          CYPRESS_ic3_mcp_key: ${{ secrets.IC3_MCP_KEY }}
           CYPRESS_GITHUB_ACTIONS: true
 
       - name: Cypress on Edge
@@ -46,4 +47,5 @@ jobs:
           # ic3 related environment variables
           CYPRESS_ic3_user: ${{ secrets.IC3_USER }}
           CYPRESS_ic3_password: ${{ secrets.IC3_PASSWORD }}
+          CYPRESS_ic3_mcp_key: ${{ secrets.IC3_MCP_KEY }}
           CYPRESS_GITHUB_ACTIONS: true

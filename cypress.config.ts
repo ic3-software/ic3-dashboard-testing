@@ -1,4 +1,5 @@
 import {defineConfig} from "cypress";
+import {mcpCall} from "./cypress/scripts/mcpCall";
 import {readPdf} from "./cypress/scripts/readPdf";
 
 const dotenvJSON = require("dotenv-json");
@@ -24,7 +25,7 @@ export default defineConfig({
         video: false,
 
         setupNodeEvents(on, config) {
-            on('task', {readPdf})
+            on('task', {mcpCall, readPdf})
             require('cypress-failed-log/on')(on)
         },
 
