@@ -15,7 +15,7 @@ describe("Filters/Filter Panel Double Key", () => {
         const tableId = "ww2";
         cy.assertEventValue(eventId, "{[Character].[double key].[double key].&[1.0],[Character].[double key].[All].[empty-character]}");
         cy.assertTableRowCount(tableId, 2);
-        cy.assertTableCellContent(tableId, 0, 0, "1.0");
+        cy.assertTableCellContent(tableId, 0, 0, "1");
         cy.assertTableCellContent(tableId, 1, 0, "empty-character");
     });
     it("Is none of", () => {
@@ -24,8 +24,8 @@ describe("Filters/Filter Panel Double Key", () => {
         const tableId = "ww6";
         cy.assertEventValue(eventId, "Except([Character].[double key].[double key], {[Character].[double key].[double key].&[1.0],[Character].[double key].[All].[empty-character]}, ALL)");
         cy.assertTableRowCount(tableId, 2);
-        cy.assertTableCellContent(tableId, 0, 0, "2.0");
-        cy.assertTableCellContent(tableId, 1, 0, "3.0");
+        cy.assertTableCellContent(tableId, 0, 0, "2");
+        cy.assertTableCellContent(tableId, 1, 0, "3");
     });
     it("Equals", () => {
         // Equals
@@ -33,7 +33,7 @@ describe("Filters/Filter Panel Double Key", () => {
         const tableId = "ww9";
         cy.assertEventValue(eventId, "Filter([Character].[double key].[double key].members as b,b.currentMember.key == 2)");
         cy.assertTableRowCount(tableId, 1);
-        cy.assertTableCellContent(tableId, 0, 0, "2.0");
+        cy.assertTableCellContent(tableId, 0, 0, "2");
     });
     it("Not equals", () => {
         // Not equals
@@ -41,8 +41,8 @@ describe("Filters/Filter Panel Double Key", () => {
         const tableId = "ww12";
         cy.assertEventValue(eventId, "Filter([Character].[double key].[double key].members as b,b.currentMember.key != 2)");
         cy.assertTableRowCount(tableId, 3);
-        cy.assertTableCellContent(tableId, 0, 0, "1.0");
-        cy.assertTableCellContent(tableId, 1, 0, "3.0");
+        cy.assertTableCellContent(tableId, 0, 0, "1");
+        cy.assertTableCellContent(tableId, 1, 0, "3");
         cy.assertTableCellContent(tableId, 2, 0, "empty-character");
     });
     it("Between", () => {
@@ -51,8 +51,8 @@ describe("Filters/Filter Panel Double Key", () => {
         const tableId = "ww15";
         cy.assertEventValue(eventId, "Filter([Character].[double key].[double key].members as b,b.currentMember.key >>= 1 AND b.currentMember.key <<= 2)");
         cy.assertTableRowCount(tableId, 2);
-        cy.assertTableCellContent(tableId, 0, 0, "1.0");
-        cy.assertTableCellContent(tableId, 1, 0, "2.0");
+        cy.assertTableCellContent(tableId, 0, 0, "1");
+        cy.assertTableCellContent(tableId, 1, 0, "2");
     });
     it("Greater or equal", () => {
         // Greater or equal
@@ -60,8 +60,8 @@ describe("Filters/Filter Panel Double Key", () => {
         const tableId = "ww18";
         cy.assertEventValue(eventId, "Filter([Character].[double key].[double key].members as b,b.currentMember.key >>= 2)");
         cy.assertTableRowCount(tableId, 2);
-        cy.assertTableCellContent(tableId, 0, 0, "2.0");
-        cy.assertTableCellContent(tableId, 1, 0, "3.0");
+        cy.assertTableCellContent(tableId, 0, 0, "2");
+        cy.assertTableCellContent(tableId, 1, 0, "3");
     });
     it("Greater than", () => {
         // Greater than
@@ -69,7 +69,7 @@ describe("Filters/Filter Panel Double Key", () => {
         const tableId = "ww21";
         cy.assertEventValue(eventId, "Filter([Character].[double key].[double key].members as b,b.currentMember.key >> 2)");
         cy.assertTableRowCount(tableId, 1);
-        cy.assertTableCellContent(tableId, 0, 0, "3.0");
+        cy.assertTableCellContent(tableId, 0, 0, "3");
     });
     it("Smaller or equal", () => {
         // Smaller or equal
@@ -77,8 +77,8 @@ describe("Filters/Filter Panel Double Key", () => {
         const tableId = "ww24";
         cy.assertEventValue(eventId, "Filter([Character].[double key].[double key].members as b,b.currentMember.key <<= 2)");
         cy.assertTableRowCount(tableId, 2);
-        cy.assertTableCellContent(tableId, 0, 0, "1.0");
-        cy.assertTableCellContent(tableId, 1, 0, "2.0");
+        cy.assertTableCellContent(tableId, 0, 0, "1");
+        cy.assertTableCellContent(tableId, 1, 0, "2");
     });
     it("Smaller than", () => {
         // Smaller than
@@ -86,7 +86,7 @@ describe("Filters/Filter Panel Double Key", () => {
         const tableId = "ww27";
         cy.assertEventValue(eventId, "Filter([Character].[double key].[double key].members as b,b.currentMember.key << 2)");
         cy.assertTableRowCount(tableId, 1);
-        cy.assertTableCellContent(tableId, 0, 0, "1.0");
+        cy.assertTableCellContent(tableId, 0, 0, "1");
     });
 
 });
